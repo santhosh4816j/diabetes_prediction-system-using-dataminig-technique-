@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diabetes Prediction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+            padding: 48px;
+            max-width: 480px;
+            width: 100%;
+            transition: transform 0.3s ease;
+        }
+
+        .container:hover {
+            transform: translateY(-4px);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 600;
+            color: #1d1d1f;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            font-size: 16px;
+            color: #86868b;
+            font-weight: 400;
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #1d1d1f;
+            margin-bottom: 8px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 1.5px solid #d2d2d7;
+            border-radius: 12px;
+            font-size: 16px;
+            color: #1d1d1f;
+            background: #fbfbfd;
+            transition: all 0.3s ease;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            border-color: #0071e3;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.1);
+        }
+
+        .form-group input::placeholder {
+            color: #86868b;
+        }
+
+        .btn-predict {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #0071e3 0%, #005bb5 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 8px;
+        }
+
+        .btn-predict:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(0, 113, 227, 0.3);
+        }
+
+        .btn-predict:active {
+            transform: translateY(0);
+        }
+
+        .btn-predict:disabled {
+            background: #d2d2d7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result {
+            margin-top: 32px;
+            padding: 24px;
+            border-radius: 16px;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s ease;
+        }
+
+        .result.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .result.positive {
+            background: linear-gradient(135deg, #ff3b30 0%, #ff6b6b 100%);
+            color: white;
+        }
+
+        .result.negative {
+            background: linear-gradient(135deg, #34c759 0%, #30d158 100%);
+            color: white;
+        }
+
+        .result-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+        }
+
+        .result-text {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .result-details {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-left: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 32px 24px;
+            }
+
+            .header h1 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Diabetes Prediction</h1>
+            <p>Enter your health metrics below</p>
+        </div>
+
+        <form id="predictionForm">
+            <div class="form-group">
+                <label for="bmi">BMI (Body Mass Index)</label>
+                <input type="number" id="bmi" step="0.1" min="10" max="60" placeholder="e.g., 26.5" required>
+            </div>
+
+            <div class="form-group">
+                <label for="heartRate">Heart Rate (bpm)</label>
+                <input type="number" id="heartRate" min="40" max="200" placeholder="e.g., 75" required>
+            </div>
+
+            <div class="form-group">
+                <label for="age">Age</label>
+                <input type="number" id="age" min="1" max="120" placeholder="e.g., 45" required>
+            </div>
+
+            <div class="form-group">
+                <label for="gender">Gender</label>
+                <select id="gender" required>
+                    <option value="">Select Gender</option>
+                    <option value="1">Male</option>
+                    <option value="0">Female</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn-predict" id="predictBtn">
+                Predict Diabetes
+            </button>
+        </form>
+
+        <div id="result" class="result"></div>
+    </div>
+
+    <script>
+        // Training dataset
+        const trainingData = [
+            [26.5, 85, 49, 1, 1], [28.4, 74, 46, 0, 0], [23.1, 62, 32, 1, 0],
+            [30.9, 82, 56, 1, 1], [21.6, 71, 37, 0, 0], [34.2, 88, 60, 1, 1],
+            [25.5, 70, 41, 0, 0], [31.1, 92, 58, 1, 1], [27.9, 79, 47, 0, 0],
+            [24.6, 64, 29, 0, 0], [29.3, 81, 53, 1, 1], [32.7, 90, 61, 1, 1],
+            [22.4, 68, 34, 0, 0], [33.8, 95, 65, 1, 1], [26.2, 77, 43, 0, 0],
+            [27.1, 75, 44, 1, 0], [35.4, 98, 67, 1, 1], [23.5, 70, 33, 0, 0],
+            [31.9, 85, 57, 1, 1], [28.6, 76, 46, 1, 0], [25.8, 72, 39, 0, 0],
+            [30.5, 83, 54, 1, 1], [29.0, 78, 50, 0, 1], [33.1, 88, 63, 1, 1],
+            [24.9, 67, 35, 0, 0], [27.4, 74, 42, 1, 0], [36.2, 99, 70, 1, 1],
+            [22.8, 65, 31, 0, 0], [32.5, 89, 59, 1, 1], [28.1, 79, 48, 0, 0],
+            [34.6, 96, 66, 1, 1], [23.9, 69, 36, 0, 0], [30.8, 84, 55, 1, 1],
+            [26.0, 73, 40, 0, 0], [33.4, 91, 62, 1, 1], [25.1, 68, 38, 0, 0],
+            [27.8, 77, 45, 1, 0], [35.0, 94, 68, 1, 1], [24.3, 66, 34, 0, 0],
+            [31.5, 86, 56, 1, 1], [28.9, 80, 49, 1, 0]
+        ];
+
+        // Simple Decision Tree-based prediction (simulating Random Forest)
+        class SimpleDiabetesPredictor {
+            predict(bmi, heartRate, age, gender) {
+                let score = 0;
+                let totalWeight = 0;
+
+                // Rule-based prediction inspired by the training data patterns
+                // High BMI rules
+                if (bmi >= 30) {
+                    score += 3;
+                    totalWeight += 3;
+                } else if (bmi >= 27) {
+                    score += 1.5;
+                    totalWeight += 3;
+                } else {
+                    totalWeight += 3;
+                }
+
+                // Heart rate rules
+                if (heartRate >= 85) {
+                    score += 2;
+                    totalWeight += 2;
+                } else if (heartRate >= 75) {
+                    score += 1;
+                    totalWeight += 2;
+                } else {
+                    totalWeight += 2;
+                }
+
+                // Age rules
+                if (age >= 55) {
+                    score += 2.5;
+                    totalWeight += 2.5;
+                } else if (age >= 45) {
+                    score += 1.5;
+                    totalWeight += 2.5;
+                } else {
+                    totalWeight += 2.5;
+                }
+
+                // Gender (male has slightly higher risk in dataset)
+                if (gender === 1) {
+                    score += 0.5;
+                    totalWeight += 1;
+                } else {
+                    totalWeight += 1;
+                }
+
+                // K-Nearest Neighbors component
+                const knnScore = this.knnPredict(bmi, heartRate, age, gender);
+                score += knnScore * 3;
+                totalWeight += 3;
+
+                // Calculate probability
+                const probability = score / totalWeight;
+                
+                return {
+                    prediction: probability > 0.5 ? 1 : 0,
+                    confidence: probability > 0.5 ? probability : (1 - probability)
+                };
+            }
+
+            knnPredict(bmi, heartRate, age, gender, k = 5) {
+                // Calculate distances to all training samples
+                const distances = trainingData.map(sample => {
+                    const dist = Math.sqrt(
+                        Math.pow((bmi - sample[0]) / 10, 2) +
+                        Math.pow((heartRate - sample[1]) / 30, 2) +
+                        Math.pow((age - sample[2]) / 40, 2) +
+                        Math.pow((gender - sample[3]) * 2, 2)
+                    );
+                    return { distance: dist, outcome: sample[4] };
+                });
+
+                // Sort by distance and take k nearest
+                distances.sort((a, b) => a.distance - b.distance);
+                const kNearest = distances.slice(0, k);
+
+                // Return average outcome of k nearest neighbors
+                const avgOutcome = kNearest.reduce((sum, item) => sum + item.outcome, 0) / k;
+                return avgOutcome;
+            }
+        }
+
+        const predictor = new SimpleDiabetesPredictor();
+        const form = document.getElementById('predictionForm');
+        const resultDiv = document.getElementById('result');
+        const predictBtn = document.getElementById('predictBtn');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Get form values
+            const bmi = parseFloat(document.getElementById('bmi').value);
+            const heartRate = parseInt(document.getElementById('heartRate').value);
+            const age = parseInt(document.getElementById('age').value);
+            const gender = parseInt(document.getElementById('gender').value);
+
+            // Disable button and show loading
+            predictBtn.disabled = true;
+            predictBtn.innerHTML = 'Predicting<span class="loading"></span>';
+            resultDiv.classList.remove('show');
+
+            // Simulate processing time for better UX
+            await new Promise(resolve => setTimeout(resolve, 800));
+
+            try {
+                // Make prediction
+                const result = predictor.predict(bmi, heartRate, age, gender);
+                const isDiabetic = result.prediction === 1;
+                const confidence = (result.confidence * 100).toFixed(1);
+
+                // Risk factors analysis
+                let riskFactors = [];
+                if (bmi >= 30) riskFactors.push('High BMI');
+                if (heartRate >= 85) riskFactors.push('Elevated heart rate');
+                if (age >= 55) riskFactors.push('Age factor');
+
+                // Display result
+                resultDiv.className = 'result show ' + (isDiabetic ? 'positive' : 'negative');
+                resultDiv.innerHTML = `
+                    <div class="result-icon">${isDiabetic ? '🔴' : '🟢'}</div>
+                    <div class="result-text">${isDiabetic ? 'Diabetic' : 'Not Diabetic'}</div>
+                    <div class="result-details">
+                        Confidence: ${confidence}%
+                        ${riskFactors.length > 0 ? '<br>Risk Factors: ' + riskFactors.join(', ') : '<br>No major risk factors detected'}
+                    </div>
+                `;
+            } catch (error) {
+                resultDiv.className = 'result show';
+                resultDiv.style.background = '#ff9500';
+                resultDiv.style.color = 'white';
+                resultDiv.innerHTML = `
+                    <div class="result-icon">⚠️</div>
+                    <div class="result-text">Error</div>
+                    <div class="result-details">${error.message}</div>
+                `;
+            } finally {
+                // Re-enable button
+                predictBtn.disabled = false;
+                predictBtn.innerHTML = 'Predict Diabetes';
+            }
+        });
+    </script>
+</body>
+</html>
